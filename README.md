@@ -19,6 +19,11 @@ instead of tapping them one by one.
 - 18 MB of free space. The daemon takes about 5 MB of memory, for a minute after the last word.
 - The `asteroid-settings` package replaces the one of the system. It is newer than that of some nightlies,
   for example of `sturgeon`.
+- [asteroid-phone-link](https://github.com/NoszonyLab/asteroid-phone-link) has an `asteroid-settings` of its
+  own, and only one of the two can be installed. A build with both layers has one with both changes. With that
+  of phone-link, the keyboard treats Wi-Fi passwords as text: it starts them with a capital and may learn their
+  words. With this one, the *Internet* page is missing. To go from that of phone-link to this one, use
+  `opkg install --force-downgrade`.
 
 ## Install
 
