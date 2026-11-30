@@ -1,6 +1,6 @@
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
-SRC_URI += "file://0001-TextBase-use-the-gesture-keyboard.patch"
+SRC_URI += "file://0001-A-choice-of-keyboard.patch"
 
-RDEPENDS:${PN} += "glide-keyboard"
+RDEPENDS:${PN} += "glide-keyboard (>= 0.2.0) nemo-qml-plugin-configuration"
 
-PR:append = ".glide2"
+PR:append = ".glide3"

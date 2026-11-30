@@ -1,0 +1,440 @@
+A choice of keyboard
+
+The text fields open the keyboard that is chosen among those installed. The handwriting
+panel has no recognizer in Qt 6, so it is used only where there is one.
+
+Upstream-Status: Inappropriate [needs asteroid-glide]
+
+diff --git a/src/controls/CMakeLists.txt b/src/controls/CMakeLists.txt
+index 9b5ab95..9b62b55 100644
+--- a/src/controls/CMakeLists.txt
++++ b/src/controls/CMakeLists.txt
+@@ -22,10 +22,12 @@ set(controls
+         CircularSpinner
+         Dims
+         HandWritingKeyboard
++        HandWritingPanel
+         HighlightBar
+         IconButton
+         Indicator
+         IntSelector
++        KeyboardChoice
+         Label
+         LabeledActionButton
+         LabeledSwitch
+diff --git a/src/controls/qml/HandWritingKeyboard.qml b/src/controls/qml/HandWritingKeyboard.qml
+index e02fc08..ce39549 100644
+--- a/src/controls/qml/HandWritingKeyboard.qml
++++ b/src/controls/qml/HandWritingKeyboard.qml
+@@ -16,7 +16,7 @@
+  */
+ 
+ import QtQuick
+-import QtQuick.VirtualKeyboard
++import org.asteroid.controls
+ 
+ /*!
+     \qmltype HandWritingKeyboard
+@@ -54,37 +54,16 @@ import QtQuick.VirtualKeyboard
+     \endqml
+ 
+ */
+-HandwritingInputPanel {
++Item {
+     z: 99
+     anchors.fill: parent
+-    inputPanel: inputPanel
+-    Component.onCompleted: {
+-        active = true
+-        available = true
+-    }
+ 
+-    Rectangle {
+-        z: -1
+-        anchors.fill: parent
+-        color: "black"
+-        opacity: 0.7
+-        transitions: Transition {
+-            PropertyAnimation { properties: "opacity"; easing.type: Easing.InOutQuad }
+-        }
+-    }
++    KeyboardChoice { id: choice }
+ 
+-    InputPanel {
+-        id: inputPanel
+-        visible: false
+-    }
+-
+-    IconButton {
+-        anchors.horizontalCenter: parent.horizontalCenter
+-        anchors.bottom: parent.bottom
+-        anchors.bottomMargin: parent.height/28
+-
+-        iconName: "ios-checkmark-circle-outline"
+-
+-        onClicked: Qt.inputMethod.hide()
++    // The text fields bring the other keyboards.
++    Loader {
++        anchors.fill: parent
++        active: choice.isHandwriting()
++        source: "HandWritingPanel.qml"
+     }
+ }
+diff --git a/src/controls/qml/HandWritingPanel.qml b/src/controls/qml/HandWritingPanel.qml
+new file mode 100644
+index 0000000..d11a5a4
+--- /dev/null
++++ b/src/controls/qml/HandWritingPanel.qml
+@@ -0,0 +1,55 @@
++/*
++ * Copyright (C) 2017 Florent Revest <revestflo@gmail.com>
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU Lesser General Public License as
++ * published by the Free Software Foundation, either version 2.1 of the
++ * License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++import QtQuick
++import QtQuick.VirtualKeyboard
++import org.asteroid.controls
++
++HandwritingInputPanel {
++    z: 99
++    anchors.fill: parent
++    inputPanel: inputPanel
++    Component.onCompleted: {
++        active = true
++        available = true
++    }
++
++    Rectangle {
++        z: -1
++        anchors.fill: parent
++        color: "black"
++        opacity: 0.7
++        transitions: Transition {
++            PropertyAnimation { properties: "opacity"; easing.type: Easing.InOutQuad }
++        }
++    }
++
++    InputPanel {
++        id: inputPanel
++        visible: false
++    }
++
++    IconButton {
++        anchors.horizontalCenter: parent.horizontalCenter
++        anchors.bottom: parent.bottom
++        anchors.bottomMargin: parent.height/28
++
++        iconName: "ios-checkmark-circle-outline"
++
++        onClicked: Qt.inputMethod.hide()
++    }
++}
+diff --git a/src/controls/qml/KeyboardChoice.qml b/src/controls/qml/KeyboardChoice.qml
+new file mode 100644
+index 0000000..3c3d473
+--- /dev/null
++++ b/src/controls/qml/KeyboardChoice.qml
+@@ -0,0 +1,63 @@
++/*
++ * Copyright (C) 2026 - Jakub Mendyka
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU Lesser General Public License as
++ * published by the Free Software Foundation, either version 2.1 of the
++ * License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++import QtQuick
++import Nemo.Configuration
++import org.asteroid.utils
++
++/*!
++    \qmltype KeyboardChoice
++    \inqmlmodule org.asteroid.controls
++
++    \brief Which of the installed keyboards is used.
++*/
++QtObject {
++    id: choice
++
++    /*! Id of the chosen keyboard, "asteroid" for the handwriting panel, empty for the first one */
++    property alias value: chosen.value
++
++    property var setting: ConfigurationValue {
++        id: chosen
++        key: "/org/asteroidos/settings/keyboard"
++        defaultValue: ""
++    }
++
++    /*! Whether the handwriting panel has something that recognizes the writing */
++    function hasRecognizer() {
++        try {
++            Qt.createQmlObject("import QtQuick.VirtualKeyboard.Plugins; HandwritingInputMethod {}", choice).destroy()
++            return true
++        } catch (error) {
++            return false
++        }
++    }
++
++    /*! The keyboards to try, from the chosen one, or the place where it would be; none if it is the handwriting panel */
++    function candidates() {
++        if (value === "asteroid" && hasRecognizer())
++            return []
++        var all = Keyboards.installed()
++        var at = Math.max(0, all.findIndex(function (keyboard) { return keyboard.id >= value }))
++        return all.slice(at).concat(all.slice(0, at))
++    }
++
++    /*! Whether it is the handwriting panel */
++    function isHandwriting() {
++        return (value === "asteroid" || Keyboards.installed().length === 0) && hasRecognizer()
++    }
++}
+diff --git a/src/controls/qml/TextBase.qml b/src/controls/qml/TextBase.qml
+index 533667a..5ec9c2c 100644
+--- a/src/controls/qml/TextBase.qml
++++ b/src/controls/qml/TextBase.qml
+@@ -29,6 +29,7 @@
+ 
+ import QtQuick
+ import QtQuick.VirtualKeyboard
++import org.asteroid.controls
+ 
+ FocusScope {
+     id: textBase
+@@ -45,6 +46,41 @@ FocusScope {
+ 
+     signal enterKeyClicked
+ 
++    KeyboardChoice { id: choice }
++
++    // The keyboard comes with the focus and goes with it. One that cannot be loaded gives
++    // way to the next.
++    Loader {
++        id: keyboard
++
++        property bool wanted: editor ? editor.activeFocus && editor.visible && editor.enabled && !editor.readOnly : false
++
++        property bool opening: false
++
++        onWantedChanged: {
++            if (wanted)
++                Qt.callLater(open)
++            else if (!opening)
++                source = ""
++        }
++
++        function open() {
++            if (!wanted || opening || item)
++                return
++            opening = true
++            var found = false
++            for (var candidate of choice.candidates()) {
++                setSource(candidate.qml, { "editor": editor })
++                found = status === Loader.Ready && item.editor === editor
++                if (found || !wanted)
++                    break
++            }
++            opening = false
++            if (!found || !wanted)
++                source = ""
++        }
++    }
++
+     Keys.onReleased: (event) => {
+         if (event.key === Qt.Key_Return)
+             enterKeyClicked()
+diff --git a/src/utils/CMakeLists.txt b/src/utils/CMakeLists.txt
+index 0d7bece..5b42d81 100644
+--- a/src/utils/CMakeLists.txt
++++ b/src/utils/CMakeLists.txt
+@@ -2,12 +2,14 @@ set(SRC
+ 	src/utils_plugin.cpp
+ 	src/devicespecs.cpp
+ 	src/fileinfo.cpp
++	src/keyboards.cpp
+ 	src/bluetoothstatus.cpp
+ 	src/wallclock.cpp)
+ set(HEADERS
+ 	src/utils_plugin.h
+ 	src/devicespecs.h
+ 	src/fileinfo.h
++	src/keyboards.h
+ 	src/bluetoothstatus.h
+ 	src/wallclock.h)
+ 
+diff --git a/src/utils/src/keyboards.cpp b/src/utils/src/keyboards.cpp
+new file mode 100644
+index 0000000..cfabd39
+--- /dev/null
++++ b/src/utils/src/keyboards.cpp
+@@ -0,0 +1,75 @@
++/*
++ * Copyright (C) 2026 - Jakub Mendyka
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU Lesser General Public License as
++ * published by the Free Software Foundation, either version 2.1 of the
++ * License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++#include "keyboards.h"
++
++#include <QDir>
++#include <QFileInfo>
++#include <QLocale>
++#include <QSettings>
++#include <QUrl>
++
++#include <algorithm>
++
++Keyboards::Keyboards(const QString &directory, QObject *parent) : QObject(parent), m_directory(directory)
++{
++}
++
++// One with a comma is a list to QSettings.
++static QString text(const QSettings &file, const QString &key)
++{
++    return file.value(key).toStringList().join(QStringLiteral(", "));
++}
++
++static QString url(const QString &path)
++{
++    const QFileInfo file(path);
++    return file.isAbsolute() && file.isFile() ? QUrl::fromLocalFile(path).toString() : QString();
++}
++
++QVariantList Keyboards::installed() const
++{
++    QVariantList keyboards;
++    const QString locale = QLocale().name();
++    const auto files = QDir(m_directory).entryInfoList({QStringLiteral("*.conf")}, QDir::Files);
++    for (const QFileInfo &info : files) {
++        // The name of AsteroidOS's own
++        const QString id = info.completeBaseName();
++        if (id == QLatin1String("asteroid"))
++            continue;
++        QSettings file(info.filePath(), QSettings::IniFormat);
++        file.beginGroup(QStringLiteral("Keyboard"));
++        const QString qml = url(text(file, QStringLiteral("Qml")));
++        if (qml.isEmpty())
++            continue;
++        QString name = text(file, QStringLiteral("Name[%1]").arg(locale));
++        if (name.isEmpty())
++            name = text(file, QStringLiteral("Name[%1]").arg(locale.section(QLatin1Char('_'), 0, 0)));
++        if (name.isEmpty())
++            name = text(file, QStringLiteral("Name"));
++        keyboards.append(QVariantMap{
++            {QStringLiteral("id"), id},
++            {QStringLiteral("name"), name.isEmpty() ? id : name},
++            {QStringLiteral("qml"), qml},
++            {QStringLiteral("settings"), url(text(file, QStringLiteral("Settings")))},
++        });
++    }
++    // Not by the names of the files, where "a-b.conf" is before "a.conf".
++    const auto id = [](const QVariant &keyboard) { return keyboard.toMap().value(QStringLiteral("id")).toString(); };
++    std::sort(keyboards.begin(), keyboards.end(), [id](const QVariant &a, const QVariant &b) { return id(a) < id(b); });
++    return keyboards;
++}
+diff --git a/src/utils/src/keyboards.h b/src/utils/src/keyboards.h
+new file mode 100644
+index 0000000..1d54764
+--- /dev/null
++++ b/src/utils/src/keyboards.h
+@@ -0,0 +1,48 @@
++/*
++ * Copyright (C) 2026 - Jakub Mendyka
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU Lesser General Public License as
++ * published by the Free Software Foundation, either version 2.1 of the
++ * License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++#ifndef KEYBOARDS_H
++#define KEYBOARDS_H
++
++#include <QObject>
++#include <QVariantList>
++
++// The keyboards that announce themselves, each with a file <id>.conf:
++//
++//   [Keyboard]
++//   Name=Gestures
++//   Name[pl]=Gesty
++//   Qml=/usr/lib/qml/org/asteroid/glide/GlideKeyboard.qml
++//   Settings=/usr/lib/qml/org/asteroid/glide/GlideSettings.qml
++//
++// Qml is an item with a property "editor", the field it writes in. Settings, a page for
++// the settings, may be left out.
++class Keyboards : public QObject
++{
++    Q_OBJECT
++    Q_DISABLE_COPY(Keyboards)
++public:
++    explicit Keyboards(const QString &directory = QStringLiteral("/usr/share/asteroid-keyboards"), QObject *parent = nullptr);
++
++    // { id, name, qml, settings } of each, in the order of the ids
++    Q_INVOKABLE QVariantList installed() const;
++
++private:
++    QString m_directory;
++};
++
++#endif // KEYBOARDS_H
+diff --git a/src/utils/src/utils_plugin.cpp b/src/utils/src/utils_plugin.cpp
+index d7d7a9f..9b9f7f9 100644
+--- a/src/utils/src/utils_plugin.cpp
++++ b/src/utils/src/utils_plugin.cpp
+@@ -20,6 +20,7 @@
+ #include "bluetoothstatus.h"
+ #include "devicespecs.h"
+ #include "fileinfo.h"
++#include "keyboards.h"
+ #include "wallclock.h"
+ 
+ UtilsPlugin::UtilsPlugin(QObject *parent) : QQmlExtensionPlugin(parent)
+@@ -32,6 +33,7 @@ void UtilsPlugin::registerTypes(const char *uri)
+ 
+     qmlRegisterSingletonType<DeviceSpecs>(uri, 1,0, "DeviceSpecs", &DeviceSpecs::qmlInstance);
+     qmlRegisterSingletonType<FileInfo>(uri, 1, 0, "FileInfo", &FileInfo::qmlInstance);
++    qmlRegisterSingletonType<Keyboards>(uri, 1, 0, "Keyboards", [](QQmlEngine *, QJSEngine *) -> QObject * { return new Keyboards; });
+     qmlRegisterType<BluetoothStatus>(uri, 1, 0, "BluetoothStatus");
+     qmlRegisterType<WallClock>(uri, 1, 0, "WallClock");
+ }

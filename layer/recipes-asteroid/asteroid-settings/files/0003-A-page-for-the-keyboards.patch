@@ -1,0 +1,194 @@
+A page for the keyboards
+
+Upstream-Status: Inappropriate [needs the choice of keyboard in qml-asteroid]
+
+diff --git a/i18n/asteroid-settings.en_GB.ts b/i18n/asteroid-settings.en_GB.ts
+index d65e4c5..15d0dfa 100644
+--- a/i18n/asteroid-settings.en_GB.ts
++++ b/i18n/asteroid-settings.en_GB.ts
+@@ -250,6 +250,26 @@
+         <oldsource>select nightstand watchface</oldsource>
+         <translation>Select watchface</translation>
+     </message>
++    <message id="id-keyboard-page">
++        <location filename="../src/qml/main.qml" line="1"/>
++        <source>Keyboard</source>
++        <translation>Keyboard</translation>
++    </message>
++    <message id="id-keyboard-handwriting">
++        <location filename="../src/qml/KeyboardPage.qml" line="1"/>
++        <source>Handwriting</source>
++        <translation>Handwriting</translation>
++    </message>
++    <message id="id-keyboard-options">
++        <location filename="../src/qml/KeyboardPage.qml" line="1"/>
++        <source>Options</source>
++        <translation>Options</translation>
++    </message>
++    <message id="id-keyboard-none">
++        <location filename="../src/qml/KeyboardPage.qml" line="1"/>
++        <source>No keyboard is installed</source>
++        <translation>No keyboard is installed</translation>
++    </message>
+     <message id="id-toggle-lock">
+         <location filename="../src/qml/QuickPanelPage.qml" line="109"/>
+         <source>Lock Button</source>
+diff --git a/i18n/asteroid-settings.pl.ts b/i18n/asteroid-settings.pl.ts
+index ebed7d4..3ea51a8 100644
+--- a/i18n/asteroid-settings.pl.ts
++++ b/i18n/asteroid-settings.pl.ts
+@@ -250,6 +250,26 @@
+         <oldsource>select nightstand watchface</oldsource>
+         <translation>Wybierz tarczę</translation>
+     </message>
++    <message id="id-keyboard-page">
++        <location filename="../src/qml/main.qml" line="1"/>
++        <source>Keyboard</source>
++        <translation>Klawiatura</translation>
++    </message>
++    <message id="id-keyboard-handwriting">
++        <location filename="../src/qml/KeyboardPage.qml" line="1"/>
++        <source>Handwriting</source>
++        <translation>Pismo odręczne</translation>
++    </message>
++    <message id="id-keyboard-options">
++        <location filename="../src/qml/KeyboardPage.qml" line="1"/>
++        <source>Options</source>
++        <translation>Opcje</translation>
++    </message>
++    <message id="id-keyboard-none">
++        <location filename="../src/qml/KeyboardPage.qml" line="1"/>
++        <source>No keyboard is installed</source>
++        <translation>Nie ma zainstalowanej klawiatury</translation>
++    </message>
+     <message id="id-toggle-lock">
+         <location filename="../src/qml/QuickPanelPage.qml" line="109"/>
+         <source>Lock Button</source>
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 127b351..8774528 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -42,6 +42,7 @@ add_library(asteroid-settings ${SRC} ${HEADERS})
+ asteroid_app_qml_module(asteroid-settings
+ 	qml/main.qml
+ 	qml/LanguagePage.qml
++	qml/KeyboardPage.qml
+ 	qml/TimePage.qml
+ 	qml/DatePage.qml
+ 	qml/TimezonePage.qml
+diff --git a/src/qml/KeyboardPage.qml b/src/qml/KeyboardPage.qml
+new file mode 100644
+index 0000000..8469152
+--- /dev/null
++++ b/src/qml/KeyboardPage.qml
+@@ -0,0 +1,90 @@
++/*
++ * Copyright (C) 2026 - Jakub Mendyka
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++import QtQuick
++import org.asteroid.controls
++import org.asteroid.utils
++
++Item {
++    id: page
++
++    property int depth
++    property var pop
++
++    KeyboardChoice { id: choice }
++
++    property var keyboards: Keyboards.installed().concat(choice.hasRecognizer()
++        //% "Handwriting"
++        ? [{ "id": "asteroid", "name": qsTrId("id-keyboard-handwriting"), "qml": "", "settings": "" }] : [])
++
++    // What is used, also if the chosen one is not installed
++    property var current: {
++        var first = choice.candidates()[0]
++        return keyboards.find(function (keyboard) { return keyboard.id === (first ? first.id : "asteroid") })
++    }
++
++    property var options: current && current.settings !== "" ? Qt.createComponent(current.settings) : null
++
++    Flickable {
++        anchors.fill: parent
++        contentHeight: column.height
++
++        Column {
++            id: column
++            width: parent.width
++
++            Item { width: parent.width; height: Dims.h(20) }
++
++            Repeater {
++                model: page.keyboards
++
++                ListItem {
++                    title: modelData.name
++                    iconName: page.current && page.current.id === modelData.id ? "ios-radio-button-on" : "ios-radio-button-off"
++                    labelFontSize: Dims.l(7)
++                    onClicked: choice.value = modelData.id
++                }
++            }
++
++            ListItem {
++                visible: page.options !== null && page.options.status === Component.Ready
++                //% "Options"
++                title: qsTrId("id-keyboard-options")
++                iconName: "ios-settings-outline"
++                labelFontSize: Dims.l(7)
++                onClicked: layerStack.push(page.options)
++            }
++
++            Label {
++                width: parent.width * 0.8
++                anchors.horizontalCenter: parent.horizontalCenter
++                visible: page.keyboards.length === 0
++                horizontalAlignment: Text.AlignHCenter
++                wrapMode: Text.Wrap
++                font.pixelSize: Dims.l(7)
++                //% "No keyboard is installed"
++                text: qsTrId("id-keyboard-none")
++            }
++
++            Item { width: parent.width; height: Dims.h(20) }
++        }
++    }
++
++    PageHeader {
++        text: qsTrId("id-keyboard-page")
++    }
++}
+diff --git a/src/qml/main.qml b/src/qml/main.qml
+index 23791bc..48f0667 100644
+--- a/src/qml/main.qml
++++ b/src/qml/main.qml
+@@ -148,6 +148,15 @@ Application {
+                     iconName: "ios-earth-outline"
+                     onClicked: layerStack.push(languageLayer)
+                 }
++                ListItem {
++                    //% "Keyboard"
++                    title: qsTrId("id-keyboard-page")
++                    iconName: "ios-keypad-outline"
++                    // Not loaded by name: it needs a qml-asteroid with the choice of keyboard.
++                    property var keyboardPage: Qt.createComponent("KeyboardPage.qml")
++                    visible: keyboardPage.status === Component.Ready
++                    onClicked: layerStack.push(keyboardPage)
++                }
+                 ListItem {
+                     //% "Time zone"
+                     title: qsTrId("id-timezone-page")

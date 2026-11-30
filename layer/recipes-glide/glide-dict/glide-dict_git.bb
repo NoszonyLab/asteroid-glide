@@ -18,7 +18,7 @@ SRC_URI[en-corpus.sha256sum] = "355b11bb4f069f179004495938ce39ba1645eb1b86e2c3d2
 SRC_URI[pl-corpus.sha256sum] = "2ce05611708e58d7e78ee0304f715cf4b23c06c3b789bb13350db8967474d7e3"
 SRCREV_glide = "${AUTOREV}"
 SRCREV_FORMAT = "glide"
-PV = "0.1.0+git"
+PV = "0.2.0+git"
 
 inherit allarch python3native
 

@@ -8,7 +8,7 @@ SRC_URI = "${GLIDE_SRC_URI} \
            file://org.asteroidos.Glide.service \
 "
 SRCREV = "${AUTOREV}"
-PV = "0.1.0+git"
+PV = "0.2.0+git"
 require glided-crates.inc
 
 inherit cargo

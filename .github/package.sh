@@ -24,6 +24,7 @@ sdk_ipk $packages/glided "$root" "$version" "$out"
 # The keyboard
 root=$sdk_work/root-keyboard
 install -Dm 644 -t "$root/usr/lib/qml/org/asteroid/glide" keyboard/qmldir keyboard/*.qml keyboard/*.js
+install -Dm 644 -t "$root/usr/share/asteroid-keyboards" keyboard/glide.conf
 sdk_ipk $packages/glide-keyboard "$root" "$version" "$out"
 
 # The dictionaries, a package for each language and one that brings all of them

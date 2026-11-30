@@ -7,4 +7,4 @@ Maintainer: NoszonyLab <https://github.com/NoszonyLab>
 License: GPL-3.0-or-later
 Architecture: all
 Homepage: https://github.com/NoszonyLab/asteroid-glide
-Depends: glided, nemo-qml-plugin-dbus
+Depends: glided (>= 0.2.0), nemo-qml-plugin-dbus

@@ -7,5 +7,5 @@ Maintainer: NoszonyLab <https://github.com/NoszonyLab>
 License: LGPL-2.1-only
 Architecture: armv7vehf-neon
 Homepage: https://github.com/AsteroidOS/qml-asteroid
-Depends: asteroid-icons-ion, asteroid-machine-config, glide-keyboard, libc6 (>= 2.42), libgcc1, libmdeclarativecache6-0, libqt6svg6 (>= 6.11.3), libstdc++6, qtbase (>= 6.11.3), qtdeclarative (>= 6.11.3), qtimageformats-plugins, qtsvg-plugins, qtvirtualkeyboard, wayland
+Depends: asteroid-icons-ion, asteroid-machine-config, glide-keyboard (>= 0.2.0), libc6 (>= 2.42), libgcc1, libmdeclarativecache6-0, libqt6svg6 (>= 6.11.3), libstdc++6, nemo-qml-plugin-configuration, qtbase (>= 6.11.3), qtdeclarative (>= 6.11.3), qtimageformats-plugins, qtsvg-plugins, qtvirtualkeyboard, wayland
 Provides: qml-asteroid

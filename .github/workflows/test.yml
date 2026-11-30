@@ -41,6 +41,30 @@ jobs:
       - name: Test
         run: tests/run.sh
 
+  choice:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Qt
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates cmake g++ git make patch qt6-declarative-dev \
+            qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-shapes qml6-module-qtquick-virtualkeyboard \
+            qml6-module-qtqml qml6-module-qtqml-workerscript qml6-module-qtqml-models qml6-module-qttest fonts-dejavu-core
+
+      - name: Test
+        run: |
+          get() {
+            git init -q "$2" && git -C "$2" fetch -q --depth 1 "https://github.com/AsteroidOS/$1.git" "$3"
+            git -C "$2" checkout -q FETCH_HEAD
+          }
+          get qml-asteroid /tmp/qml c1905485d4aa22f964273e93a62ef23c27a7754b
+          get asteroid-settings /tmp/settings 04c6841b45bdd0778a60f89c2932e925cf31265b
+          tests/choice/run.sh /tmp/qml /tmp/settings
+
   dictionaries:
     runs-on: ubuntu-24.04
     steps:

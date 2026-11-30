@@ -44,10 +44,37 @@ passwords until a newer one of the system replaces it.
 | Backspace | the last word of a gesture, or a letter; hold for whole words |
 | ✕, ✓, a tap on the text or the back button | closes the keyboard, and nothing else |
 
+## Choice of keyboard
+
+Images built with `layer/` have a page *Keyboard* in the settings, with the keyboards that are installed and the
+options of the chosen one: here the languages, and forgetting the learned words. Elsewhere the first one is used, or
+the one that is set, as the user `ceres`:
+
+```sh
+dconf write /org/asteroidos/settings/keyboard "'glide'"  # "'asteroid'" for handwriting
+```
+
+The next field that is opened uses it, without a restart. A keyboard that is missing or does not load gives way to the
+next one.
+
+A keyboard announces itself with a file in `/usr/share/asteroid-keyboards`, named after its id:
+
+```ini
+[Keyboard]
+Name=Gestures
+Name[pl]=Gesty
+Qml=/usr/lib/qml/org/asteroid/glide/GlideKeyboard.qml
+Settings=/usr/lib/qml/org/asteroid/glide/GlideSettings.qml
+```
+
+`Qml` is an item with a property `editor`, the field it writes in. `Settings`, a page with the properties `depth` and
+`pop`, may be left out.
+
 ## How it works
 
-The keyboard is QML and edits the field it is opened for. `qml-asteroid` is patched to open it in every
-`TextField` and `TextArea`, in place of the handwriting panel, which has no recognizer in Qt 6.
+The keyboard is QML and edits the field it is opened for. `qml-asteroid` is patched to open the chosen keyboard in
+every `TextField` and `TextArea`. The handwriting panel of AsteroidOS can be chosen where it has a recognizer, which
+Qt 6 does not bring.
 
 `glided` turns gestures into words with the engine of
 [glissando](https://github.com/x-vlad-x/glissando). It is started over D-Bus and exits a minute after the
@@ -55,7 +82,8 @@ last word.
 
 The keyboard learns wherever a field does not say that it must not. The settings do not say it of Wi-Fi
 passwords, so their words may be learned like others; images built with `layer/` mark them. What was learned is
-in `~/.local/share/glide/user` of the user `ceres`. To delete it, run as that user:
+in `~/.local/share/glide/user` of the user `ceres`. *Forget words* in the options deletes it, and so does, as that
+user:
 
 ```sh
 systemctl --user stop glided
@@ -73,7 +101,8 @@ bitbake glide-keyboard qml-asteroid
 The recipes build the last commit on `main`. The packages are in `tmp/deploy/ipk/`. For another language
 see [`dict/README.md`](dict/README.md).
 
-To run the tests, use `cargo test -p glided` for the daemon and `tests/run.sh` for the keyboard.
+To run the tests, use `cargo test -p glided` for the daemon, `tests/run.sh` for the keyboard and
+`tests/choice/run.sh` for the choice of keyboard.
 
 ## Credits
 

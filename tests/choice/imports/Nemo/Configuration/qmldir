@@ -1,0 +1,3 @@
+module Nemo.Configuration
+singleton Store 1.0 Store.qml
+ConfigurationValue 1.0 ConfigurationValue.qml
