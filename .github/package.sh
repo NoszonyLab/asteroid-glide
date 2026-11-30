@@ -50,7 +50,7 @@ patched() {
     echo "${revision:?}"
 }
 
-# The parts of AsteroidOS that use the keyboard; the commits are those of meta-asteroid.
+# The part of AsteroidOS that opens the keyboard; the commit is that of meta-asteroid.
 sdk_git https://github.com/AsteroidOS/qml-asteroid.git c1905485d4aa22f964273e93a62ef23c27a7754b "$sdk_work/qml-asteroid"
 git -C "$sdk_work/qml-asteroid" apply "$patches"/qml-asteroid/files/*.patch
 revision=$(patched qml-asteroid)
@@ -61,10 +61,3 @@ rm -r "${root:?}"/usr/{bin,include,lib/cmake,lib/pkgconfig,share/asteroidapp}
 rm "${root:?}/usr/lib/libasteroidapp6.so"
 rmdir "$root/usr/share"
 sdk_ipk $packages/libasteroidapp6-2 "$root" "r1$revision.1" "$out"
-
-sdk_git https://github.com/AsteroidOS/asteroid-settings.git 04c6841b45bdd0778a60f89c2932e925cf31265b "$sdk_work/asteroid-settings"
-git -C "$sdk_work/asteroid-settings" apply "$patches"/asteroid-settings/files/*.patch
-revision=$(patched asteroid-settings)
-root=$sdk_work/root-settings
-sdk_cmake "$sdk_work/asteroid-settings" "$sdk_work/build-settings" "$root"
-sdk_ipk $packages/asteroid-settings "$root" "r1$revision.1" "$out"

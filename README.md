@@ -11,29 +11,23 @@ instead of tapping them one by one.
 - Polish and English at the same time, or one of them
 - suggestions, taps with completion, digits and symbols, accented letters on hold
 - works in every text field of AsteroidOS
-- offline; learns words on the watch only, and nothing from password fields
+- offline; learns words on the watch only, and nothing from fields marked as passwords
 
 ## Requirements
 
 - AsteroidOS with Qt 6, on a round or a square screen of any size.
 - 18 MB of free space. The daemon takes about 5 MB of memory, for a minute after the last word.
-- The `asteroid-settings` package replaces the one of the system. It is newer than that of some nightlies,
-  for example of `sturgeon`.
-- [asteroid-phone-link](https://github.com/NoszonyLab/asteroid-phone-link) has an `asteroid-settings` of its
-  own, and only one of the two can be installed. A build with both layers has one with both changes. With that
-  of phone-link, the keyboard treats Wi-Fi passwords as text: it starts them with a capital and may learn their
-  words. With this one, the *Internet* page is missing. To go from that of phone-link to this one, use
-  `opkg install --force-downgrade`.
 
 ## Install
 
 Build the packages as described below and install them on the watch:
 
 ```sh
-opkg install glide-dict*.ipk glided_*.ipk glide-keyboard_*.ipk libasteroidapp6-2_*.ipk asteroid-settings_*.ipk
+opkg install glide-dict*.ipk glided_*.ipk glide-keyboard_*.ipk libasteroidapp6-2_*.ipk
 ```
 
-Restart the watch afterwards.
+Restart the watch afterwards. An `asteroid-settings` that was built here earlier can stay. It marks the Wi-Fi
+passwords until a newer one of the system replaces it.
 
 ## Use
 
@@ -52,18 +46,26 @@ Restart the watch afterwards.
 
 The keyboard is QML and edits the field it is opened for. `qml-asteroid` is patched to open it in every
 `TextField` and `TextArea`, in place of the handwriting panel, which has no recognizer in Qt 6.
-`asteroid-settings` is patched to mark the Wi-Fi passwords.
 
 `glided` turns gestures into words with the engine of
 [glissando](https://github.com/x-vlad-x/glissando). It is started over D-Bus and exits a minute after the
-last word. Learned words are in `~/.local/share/glide`.
+last word.
+
+The keyboard learns wherever a field does not say that it must not. The settings do not say it of Wi-Fi
+passwords, so their words may be learned like others; images built with `layer/` mark them. What was learned is
+in `~/.local/share/glide/user` of the user `ceres`. To delete it, run as that user:
+
+```sh
+systemctl --user stop glided
+rm -r ~/.local/share/glide/user
+```
 
 ## Build
 
 Add `layer/` to `bblayers.conf` of an AsteroidOS build and run:
 
 ```sh
-bitbake glide-keyboard qml-asteroid asteroid-settings
+bitbake glide-keyboard qml-asteroid
 ```
 
 The recipes build the last commit on `main`. The packages are in `tmp/deploy/ipk/`. For another language
