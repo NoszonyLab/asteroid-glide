@@ -155,9 +155,7 @@ Item {
         onTyped: (word, taps, previous) => {
             keyboard.ask("Complete", [Layouts.forEngine(keyboard.place), word,
                                       Layouts.inUnits(keyboard.place, taps), previous], function (json) {
-                // Too late if the text has changed since.
-                if (typing.gesture === null && typing.wordBefore(typing.before()) === word)
-                    typing.suggestions = JSON.parse(json).slice(0, 3)
+                typing.completed(word, JSON.parse(json))
             })
         }
     }
@@ -185,7 +183,10 @@ Item {
         height: keyboard.place.bar.height
         spacing: keyboard.width * 0.01
 
-        property var words: keyboard.alternates.length > 0 ? keyboard.alternates
+        property var words: keyboard.alternates.length > 0
+                            ? keyboard.alternates.map(function (letter) {
+                                  return keyboard.capital ? letter.toUpperCase() : letter
+                              })
                             : (typing.suggestions.length > 0 ? typing.suggestions
                                : keyboard.secret || keyboard.page !== "letters" ? [] : [".", ",", "?", "!"])
                               .concat(keyboard.multiline ? ["↵"] : [])
@@ -211,11 +212,7 @@ Item {
                     onClicked: {
                         var label = modelData, at = index
                         if (keyboard.alternates.length > 0) {
-                            keyboard.alternates = []
-                            keyboard.act(function () {
-                                typing.letter(label, 0, 0)
-                                typing.taps = []
-                            })
+                            keyboard.chosen(keyboard.alternates[at])
                         } else if (label === "↵") {
                             keyboard.act(function () { typing.symbol("\n") })
                         } else if (typing.suggestions.length > 0) {
@@ -341,7 +338,7 @@ Item {
 
     // Follows the text, which is no property of the typing.
     property bool capital: {
-        var written = editor ? editor.text + editor.cursorPosition : ""
+        var written = editor ? editor.text + editor.cursorPosition + editor.selectionStart : ""
         return typing.shift > 0 || (written !== "" && typing.capital())
     }
 
@@ -441,9 +438,7 @@ Item {
                 if (keyboard.page !== "letters" || list === undefined)
                     return
                 touch.held = true
-                var letters = list.split("").slice(0, 8)
-                keyboard.alternates = keyboard.capital
-                    ? letters.map(function (letter) { return letter.toUpperCase() }) : letters
+                keyboard.alternates = list.split("").slice(0, 8)
             }
         }
     }
@@ -474,6 +469,15 @@ Item {
                 typing.letter(key.label, point[0], point[1])
             else
                 typing.symbol(key.label)
+        })
+    }
+
+    // Not in the bar, whose labels go with the alternates.
+    function chosen(letter) {
+        alternates = []
+        act(function () {
+            typing.letter(letter, 0, 0)
+            typing.taps = []
         })
     }
 
@@ -513,10 +517,10 @@ Item {
         x: keyboard.place.bottom.x
         label: keyboard.page === "symbols" ? "1/2" : keyboard.page === "more" ? "2/2" : ""
         iconName: keyboard.page !== "letters" ? "" : typing.shift === 2 ? "ios-arrow-dropup-circle" : "ios-arrow-up"
-        lit: keyboard.page === "letters" && typing.shift > 0
+        lit: keyboard.page === "letters" && keyboard.capital
         onClicked: {
             if (keyboard.page === "letters")
-                keyboard.act(function () { typing.shift = (typing.shift + 1) % 3 })
+                keyboard.act(typing.turnShift)
             else
                 keyboard.page = keyboard.page === "symbols" ? "more" : "symbols"
         }

@@ -43,7 +43,7 @@ Restart the watch afterwards.
 | Tap a letter | that letter |
 | Hold a letter | its accented forms, above the text |
 | `!#1`, `1/2`, `abc` | symbols, more symbols, letters |
-| Arrow | one capital, then all capitals |
+| Arrow | one capital, then all capitals; where a sentence begins, one small letter first |
 | Swipe on the space bar | next language |
 | Backspace | the last word of a gesture, or a letter; hold for whole words |
 | ✕, ✓, a tap on the text or the back button | closes the keyboard, and nothing else |

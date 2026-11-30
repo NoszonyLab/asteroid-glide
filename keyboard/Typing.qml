@@ -10,8 +10,12 @@ QtObject {
     // Nothing of what is written is learned, or asked about.
     property bool quiet: false
     property bool autoCapitals: true
-    // 0: as the sentence wants it, 1: one capital, 2: all capitals
+    // -1: one small letter, 0: as the sentence wants it, 1: one capital,
+    // 2: all capitals
     property int shift: 0
+    // Whether the shift was turned at this place, where a sentence begins: one
+    // letter, small or capital, is for this place only.
+    property bool here: false
     // The last word of a gesture: { start, lead, trail, words, chosen }
     property var gesture: null
     // Where the letters of the word at the cursor were tapped.
@@ -25,6 +29,18 @@ QtObject {
     signal wrote(string word, string previous)
     signal typed(string word, var taps, string previous)
 
+    property Connections changes: Connections {
+        target: typing.editor
+        function onTextChanged() { typing.moved() }
+        function onCursorPositionChanged() { typing.moved() }
+        function onSelectionStartChanged() { typing.moved() }
+    }
+
+    function moved() {
+        if (here)
+            usedShift()
+    }
+
     function before() {
         return editor ? String(editor.text).slice(0, editor.cursorPosition) : ""
     }
@@ -33,14 +49,44 @@ QtObject {
         return /(^|[.!?…]\s+|\n\s*)$/.test(text)
     }
 
-    function capital() {
-        return shift > 0 || (autoCapitals && startsSentence(before()))
+    // Before what the next letter replaces.
+    function ahead() {
+        return editor ? String(editor.text).slice(0, Math.min(editor.cursorPosition, editor.selectionStart)) : ""
     }
 
-    function cased(word, up) {
-        if (shift === 2)
-            return word.toUpperCase()
-        return up ? word.charAt(0).toUpperCase() + word.slice(1) : word
+    function wantsCapital(text) {
+        return autoCapitals && startsSentence(text)
+    }
+
+    function capital() {
+        return shift > 0 || (shift === 0 && wantsCapital(ahead()))
+    }
+
+    // The space that a gesture puts before its word.
+    function leadAfter(text) {
+        return text === "" || /[\s("„«\/@#-]$/.test(text) ? "" : " "
+    }
+
+    // From what the keys show to the next: small, one capital, all capitals.
+    function turnShift() {
+        var text = ahead()
+        var wanted = wantsCapital(text)
+        // After a full stop, only a gesture begins a sentence.
+        var begins = wantsCapital(text + leadAfter(text))
+        shift = !capital() ? 1 : shift === 1 && (here || !wanted) ? 2 : wanted || (here && begins) ? -1 : 0
+        here = begins
+    }
+
+    function upper(word) {
+        return word.charAt(0).toUpperCase() + word.slice(1)
+    }
+
+    // Small where the sentence wants a capital: even a name is, but not NATO.
+    function lower(words) {
+        return words.map(function (word) {
+            var rest = word.slice(1)
+            return rest === rest.toLowerCase() ? word.charAt(0).toLowerCase() + rest : word
+        }).filter(function (word, index, all) { return all.indexOf(word) === index })
     }
 
     function wordBefore(text) {
@@ -76,8 +122,9 @@ QtObject {
     }
 
     function usedShift() {
-        if (shift === 1)
+        if (shift !== 2)
             shift = 0
+        here = false
     }
 
     function forget() {
@@ -121,13 +168,16 @@ QtObject {
     function swiped(words) {
         if (!editor || words.length === 0)
             return
+        var state = shift
         if (!removeSelection())
             finish()
         var text = before()
-        var lead = text === "" || /[\s("„«\/@#-]$/.test(text) ? "" : " "
+        var lead = leadAfter(text)
         var trail = insideWord() ? " " : ""
-        var up = shift > 0 || (autoCapitals && startsSentence(text + lead))
-        var cases = words.map(function (word) { return cased(word, up) })
+        var wanted = wantsCapital(text + lead)
+        var cases = state === 2 ? words.map(function (word) { return word.toUpperCase() })
+                    : state > 0 || (wanted && state === 0) ? words.map(upper)
+                    : wanted ? lower(words) : words
         usedShift()
         if (!insert(lead + cases[0] + trail))
             return
@@ -149,6 +199,7 @@ QtObject {
     function letter(character, x, y) {
         if (!editor)
             return
+        var up = capital()
         if (!removeSelection() && gestureAtCursor()) {
             finish()
             insert(" ")
@@ -156,7 +207,7 @@ QtObject {
         gesture = null
         if (/(^|\s)[„"«(]*$/.test(before()))
             written = true
-        insert(shift === 2 || capital() ? character.toUpperCase() : character)
+        insert(up ? character.toUpperCase() : character)
         usedShift()
         taps = taps.concat([[x, y]])
         suggestions = []
@@ -170,6 +221,18 @@ QtObject {
         var word = wordBefore(text)
         if (word !== "")
             typed(word, taps.length === word.length ? taps : [], plainPrevious(text.slice(0, text.length - word.length)))
+    }
+
+    function completed(word, words) {
+        var text = before()
+        // Too late if the text has changed since.
+        if (gesture !== null || wordBefore(text) !== word)
+            return
+        // The word was begun small although the sentence wants a capital.
+        if (written && word.charAt(0) !== word.charAt(0).toUpperCase()
+                && wantsCapital(text.slice(0, text.length - word.length)))
+            words = lower(words).filter(function (other) { return other !== word })
+        suggestions = words.slice(0, 3)
     }
 
     function symbol(text) {

@@ -9,6 +9,6 @@ property var held: []
 property string active: ""
 function typedCall(m,a,cb,err){ var v=a.map(x=>x.value); log.push(m+" "+JSON.stringify(m==="Swipe"?[v[0].length,v[1].split(";").length,v[2]]:m==="Complete"?v.slice(1):v));
  if (m==="SetLanguages") active=v[0];
- var r=null; if(m==="Languages"||m==="SetLanguages") r={installed:["en","pl"],active:active===""?["en","pl"]:[active]}; if(m==="Swipe") r=swipes[n++%3]; if(m==="Complete") r=["kotlet","kotek","kotły","kot"];
+ var r=null; if(m==="Languages"||m==="SetLanguages") r={installed:["en","pl"],active:active===""?["en","pl"]:[active]}; if(m==="Swipe") r=swipes[n++%swipes.length]; if(m==="Complete") r=["kotlet","kotek","kotły","kot"];
  if(slow&&m==="Swipe"){ held.push(()=>cb(JSON.stringify(r))); return true }
  if(cb) cb(r===null?undefined:JSON.stringify(r)); return true } }
