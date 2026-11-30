@@ -17,6 +17,8 @@ instead of tapping them one by one.
 
 - AsteroidOS with Qt 6, on a round or a square screen of any size.
 - 18 MB of free space. The daemon takes about 5 MB of memory, for a minute after the last word.
+- The `asteroid-settings` package replaces the one of the system. It is newer than that of some nightlies,
+  for example of `sturgeon`.
 
 ## Install
 
