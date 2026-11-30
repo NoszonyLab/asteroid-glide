@@ -5,7 +5,9 @@ instead of tapping them one by one.
 
 | Gesture | Symbols | Accented letters |
 |---|---|---|
-| ![A gesture over the letters](docs/glide.png) | ![Digits and symbols](docs/symbols.png) | ![Forms of a letter above the text](docs/accents.png) |
+| ![A gesture over the letters](docs/glide.png) | ![Digits and symbols](docs/symbols.png) | ![The letter z is held, its forms are above the text](docs/accents.png) |
+| **Square screen** | **Rectangular screen** | **Round screen with a flat bottom** |
+| ![A gesture on a square screen](docs/square.png) | ![A gesture on a rectangular screen](docs/rectangular.png) | ![A gesture on a round screen without its bottom](docs/flat-tire.png) |
 
 - letters without marks are enough: `zolw` gives `żółw`
 - Polish and English at the same time, or one of them
