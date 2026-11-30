@@ -20,7 +20,10 @@ Item {
     property string page: "letters"
     property var languages: []
     property var installed: []
+    // The forms of the letter that was held, instead of the suggestions.
     property var alternates: []
+    property string heldLetter: ""
+    onAlternatesChanged: if (alternates.length === 0) heldLetter = ""
     property bool multiline: editor !== null && editor !== undefined && editor.lineCount !== undefined
     property int hints: editor && editor.inputMethodHints !== undefined ? editor.inputMethodHints : 0
     property bool numeric: (hints & (Qt.ImhDigitsOnly | Qt.ImhFormattedNumbersOnly | Qt.ImhDialableCharactersOnly)) !== 0
@@ -183,7 +186,8 @@ Item {
         height: keyboard.place.bar.height
         spacing: keyboard.width * 0.01
 
-        property var words: keyboard.alternates.length > 0
+        property bool forms: keyboard.alternates.length > 0
+        property var words: forms
                             ? keyboard.alternates.map(function (letter) {
                                   return keyboard.capital ? letter.toUpperCase() : letter
                               })
@@ -201,10 +205,20 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: 12
-                font.pixelSize: Dims.l(6)
+                leftPadding: bar.forms ? Dims.l(0.6) : 0
+                rightPadding: leftPadding
+                font.pixelSize: Dims.l(bar.forms ? 7.5 : 6)
                 textFormat: Text.PlainText
-                opacity: choose.pressed ? 1 : 0.75
+                opacity: choose.pressed || bar.forms ? 1 : 0.75
                 text: modelData
+
+                Rectangle {
+                    z: -1
+                    anchors.fill: parent
+                    visible: bar.forms
+                    radius: height / 4
+                    color: choose.pressed ? "#5B8DEF" : "#48FFFFFF"
+                }
 
                 MouseArea {
                     id: choose
@@ -323,6 +337,21 @@ Item {
         }
     }
 
+    // Behind the letter whose forms are shown.
+    Rectangle {
+        id: mark
+        property var key: Layouts.keys("letters", keyboard.place).find(function (key) {
+            return key.label === keyboard.heldLetter
+        })
+        visible: keyboard.page === "letters" && key !== undefined
+        width: keyboard.place.unit * 0.95
+        height: keyboard.height * 0.12
+        x: key ? key.x - width / 2 : 0
+        y: key ? key.y - height / 2 : 0
+        radius: width / 4
+        color: "#5B8DEF"
+    }
+
     Repeater {
         model: Layouts.keys(keyboard.page, keyboard.place)
 
@@ -330,7 +359,7 @@ Item {
             x: modelData.x - width / 2
             y: modelData.y - height / 2
             font.pixelSize: Dims.l(7.5)
-            color: touch.key === modelData.label && touch.pressed && !touch.gliding ? "#5B8DEF" : "white"
+            color: touch.key === modelData.label && touch.pressed && !touch.gliding && !touch.held ? "#5B8DEF" : "white"
             text: typing.shift === 2 || (keyboard.page === "letters" && keyboard.capital)
                   ? modelData.label.toUpperCase() : modelData.label
         }
@@ -439,6 +468,7 @@ Item {
                     return
                 touch.held = true
                 keyboard.alternates = list.split("").slice(0, 8)
+                keyboard.heldLetter = touch.key
             }
         }
     }
