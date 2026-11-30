@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Writes with the keyboard, step by step, with a daemon that is made up.
+import QtQuick
+import QtQuick.Window
+import org.asteroid.controls
+import org.asteroid.utils
+Window { id: w; width: DeviceSpecs.width; height: DeviceSpecs.height; visible: true; color: "#223"
+Item { id: page; anchors.fill: parent; property bool overridesSystemGestures: false
+ TextField { id: t; x: 45; y: 190; width: 360 }
+ TextField { id: p; x: 45; y: 290; width: 360; echoMode: TextInput.Password } }
+function find(o,f,r){ r=r||[]; if(f(o)) r.push(o); var k=[].concat(Array.from(o.children||[]),Array.from(o.resources||[])); for(var c of k) find(c,f,r); return r }
+function kb(){ return find(w.contentItem,o=>o.takeScreen!==undefined)[0] }
+function ty(){ return find(kb(),o=>o.backspaceWord!==undefined&&o.swiped!==undefined)[0] }
+function bus(){ return find(kb(),o=>o.typedCall!==undefined)[0] }
+function is(what,want){ var got=JSON.stringify(what); if(got!==JSON.stringify(want)) { fails++; console.log("FAIL", got, "wanted", JSON.stringify(want), new Error().stack.split("\n")[1]) } else ok++ }
+property int ok: 0; property int fails: 0; property int n: 0
+property var path: [...Array(20).keys()].map(i=>[100+i*10,180+i*4,i*20])
+property var steps: [ ()=>{ t.forceActiveFocus() }, ()=>{ is(kb()!==undefined,true); is(page.overridesSystemGestures,true); is(kb().parent===w.contentItem,true) },
+ ()=>{ is(kb().capital,true); kb().glided(path); is(t.text,"Dzień") }, ()=>{ kb().glided(path); is(t.text,"Dzień dobry"); is(ty().suggestions,["dobra","doby"]); ty().pick(0); is(t.text,"Dzień dobra"); is(ty().suggestions,["dobry","doby"]); ty().pick(0); is(t.text,"Dzień dobry"); ty().symbol("."); is(t.text,"Dzień dobry."); 
+   kb().glided(path); is(t.text,"Dzień dobry. Samochód"); is(bus().log.filter(x=>x.startsWith("Learn")),['Learn ["Dzień",""]','Learn ["dobry","Dzień"]']); ty().backspace(); is(t.text,"Dzień dobry."); ty().space(); kb().tapped({label:"k"},[300,250]); is(t.text,"Dzień dobry. K"); kb().tapped({label:"o"},[380,180]); kb().tapped({label:"t"},[200,180]); is(t.text,"Dzień dobry. Kot") },
+ ()=>{ is(ty().suggestions,["kotlet","kotek","kotły"]); ty().pick(1); is(t.text,"Dzień dobry. kotek "); ty().symbol("!"); is(t.text,"Dzień dobry. kotek!"); ty().backspaceWord(); is(t.text,"Dzień dobry."); kb().page="symbols" }, ()=>{ kb().tapped({label:"7"},[1,1]); is(t.text,"Dzień dobry.7"); ty().backspace(); kb().spaced(); is(kb().page,"letters"); kb().page="more" },
+ ()=>{ kb().page="letters"; kb().alternates=["ź","ż","ž"] }, ()=>{ kb().nextLanguage(1); is(kb().languages,["en"]); kb().nextLanguage(1); is(kb().languages,["pl"]); kb().nextLanguage(1); is(kb().languages,["en","pl"]); kb().nextLanguage(-1); is(kb().languages,["pl"]); kb().close() }, ()=>{ is(kb()===undefined,true); is(page.overridesSystemGestures,false); p.forceActiveFocus() },
+ ()=>{ is(kb().secret,true); var b=bus(); kb().tapped({label:"h"},[1,1]); kb().tapped({label:"a"},[1,1]); is(p.text,"ha"); ty().space(); is(b.log,[]) }, ()=>{ kb().close() }, ()=>{ is(kb()===undefined,true); t.text="abc"; t.editor.forceActiveFocus(); t.editor.cursorPosition=1 }, ()=>{ kb().tapped({label:"x"},[1,1]); is(t.text,"axbc"); t.editor.select(0,2); ty().backspace(); is(t.text,"bc"); t.text="a\uD83D\uDE00"; t.editor.cursorPosition=3; ty().backspace(); is(t.text,"a"); ty().shift=2; kb().glided(path); is(t.text,"a "+["DZIEŃ","DOBRY","SAMOCHÓD"][0]); }, ()=>{ kb().close() }, ()=>{ t.text=""; t.editor.forceActiveFocus() },
+ ()=>{ var b=bus(); b.slow=true; b.log=[]; kb().glided(path); kb().tapped({label:"k"},[300,250]); kb().spaced(); is(t.text,""); b.held.shift()(); is(/^\S+ k $/i.test(t.text),true); b.slow=false },
+ ()=>{ bus().slow=true; t.text="ala"; t.editor.cursorPosition=3; kb().glided(path); kb().close(); is(kb()!==undefined,true); bus().held.shift()() }, ()=>{ is(kb()===undefined,true); is(/^ala \S+$/.test(t.text),true); t.text=""; t.editor.forceActiveFocus() },
+ ()=>{ bus().slow=true; kb().glided(path); kb().tapped({label:"x"},[1,1]); is(t.text,"") }, ()=>{}, ()=>{}, ()=>{}, ()=>{}, ()=>{}, ()=>{ is(t.text,"X"); bus().held.shift()(); is(t.text,"X"); bus().slow=false; page.visible=false }, ()=>{ is(kb()===undefined,true); is(page.overridesSystemGestures,false); page.visible=true; t.editor.forceActiveFocus() },
+ ()=>{ is(kb()!==undefined,true); page.overridesSystemGestures=false; is(page.overridesSystemGestures,true); kb().close() }, ()=>{ is(page.overridesSystemGestures,false); t.editor.forceActiveFocus(); page.overridesSystemGestures=true }, ()=>{ kb().close() }, ()=>{ is(page.overridesSystemGestures,true); page.overridesSystemGestures=false; t.maximumLength=8; t.text="hello wo"; t.editor.cursorPosition=8; t.editor.forceActiveFocus() },
+ ()=>{ kb().glided(path); is(t.text,"hello wo"); is(ty().suggestions,[]); kb().close(); }, ()=>{ t.maximumLength=100; t.text="one two"; t.editor.cursorPosition=0; t.editor.forceActiveFocus() },
+ ()=>{ kb().glided(path); is(/^\S+ one two$/.test(t.text),true); ty().backspace(); is(t.text,"one two"); t.editor.select(4,7); bus().log=[]; kb().glided(path); is(/^one \S+$/.test(t.text),true); is(bus().log.filter(x=>x.startsWith("Learn")),[]); t.text=""; "hunter".split("").forEach(c=>kb().tapped({label:c},[1,1])); kb().page="symbols"; "22".split("").forEach(c=>kb().tapped({label:c},[1,1])); kb().page="letters"; kb().tapped({label:"x"},[1,1]); is(t.text,"Hunter22x"); kb().spaced(); busLog=bus().log.filter(x=>x.startsWith("Learn")).length; kb().close() }, ()=>{ is(busLog, 0); t.text="stary tekst"; t.editor.forceActiveFocus() },
+ ()=>{ var b=bus(); b.log=[]; kb().spaced(); is(b.log.filter(x=>x.startsWith("Learn")),[]); t.inputMethodHints=Qt.ImhDigitsOnly; kb().close() }, ()=>{ t.text=""; t.editor.forceActiveFocus() }, ()=>{ is(kb().page,"symbols"); kb().tapped({label:"1"},[1,1]); kb().tapped({label:"2"},[1,1]); kb().spaced(); is(t.text,"12 "); is(bus().log,[]); is(kb().page,"symbols") },
+ ()=>{ kb().close(); t.inputMethodHints=0 }, ()=>{ t.editor.forceActiveFocus(); t.editor.focus=false }, ()=>{ is(page.overridesSystemGestures,false); t.text=""; t.editor.forceActiveFocus() },
+ ()=>{ var b=bus(); var L=()=>b.log.filter(x=>x.startsWith("Learn")); function type(w){ w.split("").forEach(c=>/[a-z]/i.test(c)?kb().tapped({label:c},[1,1]):ty().symbol(c)) }
+  b.log=[]; type("hunter!22 "); is(L(),[]); type("secret.word "); is(L(),[]); type("p#ss "); type("kot "); is(L(),['Learn ["kot",""]']); b.log=[]; type("don't "); is(L().length,1); b.log=[]; type("dom. "); is(L().length,1); b.log=[]; type("p#ss"); kb().glided(path); is(b.log.filter(x=>x.startsWith("Swipe"))[0].endsWith(',""]'),true);
+  t.text="one two"; t.editor.cursorPosition=0; kb().glided(path); kb().spaced(); is(/^\S+ one two$/.test(t.text),true);
+  t.text="ala "; t.editor.cursorPosition=4; b.slow=true; kb().glided(path); kb().act(()=>{ ty().shift=2 }); kb().glided(path); b.held.shift()(); b.held.shift()(); is(/^ala [a-zńó]+ [A-ZŃÓ]+$/.test(t.text),true); b.slow=false; ty().shift=0 },
+ ()=>{ var m=find(kb(),o=>o.isBackButton!==undefined)[0]; is(m.isBackButton([...Array(9).keys()].map(i=>[1+i*45,225,i*16])),true); is(m.isBackButton(path),false); is(m.isBackButton([...Array(9).keys()].map(i=>[1+i*45,225+i,i*16])),false); kb().close() }, ()=>{ is(kb()===undefined,true); is(page.overridesSystemGestures,false); t.text="Cześć, "; t.editor.forceActiveFocus() }, ()=>{ kb().glided(path) }, ()=>{}, ()=>{}, ()=>{ console.log(ok, "passed,", fails, "failed"); Qt.exit(fails === 0 && ok === 77 ? 0 : 1) } ]
+property int busLog: 0
+Timer { interval: 400; repeat: true; running: true; onTriggered: { var s=steps[n++]; if(s) s(); else Qt.exit(1) } } }

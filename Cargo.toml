@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["daemon", "third_party/glissando/glissando-core", "third_party/glissando/glissando-config", "third_party/glissando/glissando-lang", "third_party/glissando/glissando-swipe"]
+
+# For the crates of glissando.
+[workspace.package]
+version = "1.0.0-rc.4"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/x-vlad-x/glissando"
+rust-version = "1.90"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"

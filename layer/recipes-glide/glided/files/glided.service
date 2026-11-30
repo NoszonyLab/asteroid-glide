@@ -1,0 +1,10 @@
+[Unit]
+Description=Gesture typing
+
+[Service]
+Type=dbus
+BusName=org.asteroidos.Glide
+ExecStart=/usr/bin/glided
+Restart=on-failure
+RestartSec=2
+UMask=0077

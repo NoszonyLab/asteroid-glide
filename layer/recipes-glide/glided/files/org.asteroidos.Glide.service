@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.asteroidos.Glide
+Exec=/usr/bin/glided
+SystemdService=glided.service

@@ -1,0 +1,17 @@
+[package]
+name = "glided"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "GPL-3.0-or-later"
+description = "Gesture typing for AsteroidOS"
+
+[dependencies]
+anyhow = "1"
+glissando-core = { path = "../third_party/glissando/glissando-core" }
+glissando-lang = { path = "../third_party/glissando/glissando-lang" }
+glissando-swipe = { path = "../third_party/glissando/glissando-swipe" }
+libc = "0.2"
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "macros", "signal", "time"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }

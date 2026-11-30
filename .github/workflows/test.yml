@@ -1,0 +1,59 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  daemon:
+    runs-on: ubuntu-24.04
+    container: rust:1.94-slim-trixie
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lint
+        run: |
+          rustup component add clippy
+          cargo clippy --locked -p glided --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked -p glided -p glissando-lang -p glissando-swipe
+
+  keyboard:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Qt
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends qml-qt6 qml6-module-qtquick qml6-module-qtquick-window \
+            qml6-module-qtqml qml6-module-qtqml-workerscript qml6-module-qtqml-models fonts-dejavu-core
+
+      - name: Test
+        run: tests/run.sh
+
+  dictionaries:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the Polish one
+        run: |
+          curl -fsSLO https://raw.githubusercontent.com/openboard-team/openboard/v1.4.5/dictionaries/pl_wordlist.combined.gz
+          curl -fsSLO https://downloads.wortschatz-leipzig.de/corpora/pol_news_2024_300K.tar.gz
+          sha256sum -c <<EOF
+          75a7a488e014ec3b9dbdb2527f09bca6bb28c250232d9ba50cb0ee1f8738ea45  pl_wordlist.combined.gz
+          2ce05611708e58d7e78ee0304f715cf4b23c06c3b789bb13350db8967474d7e3  pol_news_2024_300K.tar.gz
+          EOF
+          python3 dict/build-dict.py pl_wordlist.combined.gz pol_news_2024_300K.tar.gz pl.gld
+          echo "b1f6d2ec5201186a7ad742985e9b47d7b7ef82ef9f1730549e67483eb2e13b39  pl.gld" | sha256sum -c
