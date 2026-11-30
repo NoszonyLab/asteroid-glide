@@ -1,0 +1,5 @@
+# Licenses of the crates in glided; another one stops the build
+accepted = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "GPL-3.0-or-later"]
+targets = ["armv7-unknown-linux-gnueabihf"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
