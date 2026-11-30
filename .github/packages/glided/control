@@ -1,0 +1,10 @@
+Package: glided
+Version: @VERSION@
+Description: Gesture typing daemon for AsteroidOS
+Section: base
+Priority: optional
+Maintainer: NoszonyLab <https://github.com/NoszonyLab>
+License: GPL-3.0-or-later
+Architecture: armv7vehf-neon
+Homepage: https://github.com/NoszonyLab/asteroid-glide
+Depends: glide-dict, libc6 (>= 2.42), libgcc1

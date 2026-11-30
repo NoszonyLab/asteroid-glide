@@ -1,0 +1,9 @@
+Package: glide-dict-pl
+Version: @VERSION@
+Description: Dictionaries for gesture typing
+Section: base
+Priority: optional
+Maintainer: NoszonyLab <https://github.com/NoszonyLab>
+License: Apache-2.0 & CC-BY-4.0
+Architecture: all
+Homepage: https://github.com/NoszonyLab/asteroid-glide

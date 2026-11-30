@@ -1,0 +1,10 @@
+Package: glide-keyboard
+Version: @VERSION@
+Description: Gesture keyboard for AsteroidOS
+Section: base
+Priority: optional
+Maintainer: NoszonyLab <https://github.com/NoszonyLab>
+License: GPL-3.0-or-later
+Architecture: all
+Homepage: https://github.com/NoszonyLab/asteroid-glide
+Depends: glided, nemo-qml-plugin-dbus
