@@ -60,6 +60,11 @@ impl Glide {
         json!(self.engine.complete(&parse_keys(keys), word(typed), &taps, word(previous))).to_string()
     }
 
+    fn forget(&mut self) -> fdo::Result<()> {
+        self.used = clock::now();
+        self.engine.forget().map_err(|error| fdo::Error::Failed(format!("{error:#}")))
+    }
+
     /// Not to be called for passwords and the like.
     fn learn(&mut self, written: &str, previous: &str) {
         self.used = clock::now();

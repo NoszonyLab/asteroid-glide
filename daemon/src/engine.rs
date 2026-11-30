@@ -169,6 +169,24 @@ impl Engine {
         language.user.learn(word, Some(previous).filter(|word| !word.is_empty()));
     }
 
+    /// All that was learned, in every language.
+    pub fn forget(&mut self) -> std::io::Result<()> {
+        for language in &mut self.languages {
+            language.user.clear();
+        }
+        self.detector = LanguageDetector::new(self.languages.len());
+        let files = match fs::read_dir(self.user.join("user")) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            files => files?,
+        };
+        // As much as can be.
+        let mut result = Ok(());
+        for file in files {
+            result = result.and(file.and_then(|file| fs::remove_file(file.path())));
+        }
+        result
+    }
+
     pub fn save(&mut self) {
         for language in &mut self.languages {
             if let Err(error) = language.user.save() {
@@ -288,6 +306,32 @@ mod tests {
         assert!(!written.contains("Dom"), "{written}");
         assert!(!written.contains("123"), "{written}");
         assert!(place.engine().complete(&keys(), "perig", &[], "").contains(&"perigram".to_string()));
+    }
+
+    #[test]
+    fn what_was_learned_is_forgotten_in_every_language() {
+        let place = Place::new("forget");
+        place.dict("en", &[("meeting", 150)]);
+        place.dict("pl", &[("dom", 180)]);
+        let mut engine = place.engine();
+        engine.forget().unwrap();
+        engine.set_active(&["en"]).unwrap();
+        engine.learn("meeting", "");
+        engine.set_active(&["pl"]).unwrap();
+        engine.learn("perigram", "dom");
+        engine.learn("perigram", "dom");
+        engine.save();
+        engine.learn("perigram", "dom");
+        engine.forget().unwrap();
+        assert!(!engine.complete(&keys(), "perig", &[], "").contains(&"perigram".to_string()));
+        engine.save();
+        assert_eq!(fs::read_dir(place.0.join("user/user")).unwrap().count(), 0);
+        assert_eq!(place.engine().active(), ["pl"]);
+        fs::create_dir(place.0.join("user/user/a")).unwrap();
+        engine.learn("perigram", "dom");
+        engine.save();
+        assert!(engine.forget().is_err());
+        assert!(!place.0.join("user/user/pl.tsv").exists());
     }
 
     #[test]
