@@ -2,7 +2,7 @@ SUMMARY = "Dictionaries for gesture typing"
 HOMEPAGE = "https://github.com/NoszonyLab/asteroid-glide"
 # Words from the Android word lists, pairs of words from the Leipzig Corpora Collection.
 LICENSE = "Apache-2.0 & CC-BY-4.0"
-LIC_FILES_CHKSUM = "file://dict/README.md;md5=5ded260d085a4f4b3020c6254c488d81"
+LIC_FILES_CHKSUM = "file://dict/README.md;md5=9f8790ff1685052ac41354de0f7a6189"
 
 WORDS = "https://raw.githubusercontent.com/openboard-team/openboard/v1.4.5/dictionaries"
 CORPORA = "https://downloads.wortschatz-leipzig.de/corpora"
